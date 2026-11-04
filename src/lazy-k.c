@@ -451,6 +451,20 @@ static inline struct Node *new_thechurch_combinator(char ch)
         return NULL;
 }
 
+static inline struct Node *new_bflat_combinator(char ch)
+{
+    if(ch=='I')
+        return &I;
+    else if(ch=='K')
+        return &K;
+    else if(ch=='S')
+        return &S;
+    else if(ch=='B')
+        return &B;
+    else
+        return NULL;
+}
+
 static inline struct Node *new_variable(unsigned int index)
 {
     // Variables are temporary nodes existing before bracket abstraction is finished
@@ -2341,6 +2355,60 @@ static struct Node *parse_blc8_program(FILE *f)
     return prog;
 }
 
+static struct Node *parse_bflat_program(FILE *f, struct ParseErrorInfo *error)
+{
+    unsigned int line=1;
+    unsigned int col=0;
+    int ignore_rest_of_line=0;
+
+    struct Node *res=NULL;
+
+    int ch;
+    while((ch=fgetc(f))!=EOF)
+    {
+        if(ch=='\n')
+        {
+            ++line;
+            col=0;
+            ignore_rest_of_line=0;
+            continue;
+        }
+
+        ++col;
+        if(ignore_rest_of_line)
+            continue;
+
+        if(ch=='#')
+        {
+            ignore_rest_of_line=1;
+            continue;
+        }
+        if(isspace(ch))
+            continue;
+
+        if(ch=='I' || ch=='K' || ch=='B' || ch=='S')
+        {
+            if(!res)
+                res=new_bflat_combinator(ch);
+            else
+                res=new_application_load(res, new_bflat_combinator(ch));
+        }
+        else
+        {
+            error->message="Unexpected character";
+            error->line=line;
+            error->col=col;
+            error->ch=ch;
+            return NULL;
+        }
+    }
+
+    if(!res)
+        res=new_bflat_combinator('I');
+
+    return res;
+}
+
 static void reduce(struct Node *p)
 {
     // If the expression's root node is not Application then there's nothing we can do
@@ -2445,6 +2513,12 @@ static inline int is_blc8_source(const char *filename)
     return p && strcmp(p, ".blc8")==0;
 }
 
+static inline int is_bflat_source(const char *filename)
+{
+    char *p=strrchr(filename, '.');
+    return p && (strcmp(p, ".Bb")==0 || strcmp(p, ".bb")==0);
+}
+
 static struct Node *dump(struct Node *p)
 {
     if(!p)
@@ -2489,7 +2563,7 @@ int main(int argc, char *argv[])
     {
         enum IOMode file_io_mode=IO_AUTO;
 
-        if(is_lazyk_source(argv[i]) || is_thechurch_source(argv[i]))
+        if(is_lazyk_source(argv[i]) || is_thechurch_source(argv[i]) || is_bflat_source(argv[i]))
             file_io_mode=IO_LAZYK;
         else if(is_crazyj_source(argv[i]))
             file_io_mode=IO_CRAZYJ;
@@ -2499,7 +2573,7 @@ int main(int argc, char *argv[])
             file_io_mode=IO_BLC8;
         else
         {
-            fprintf(stderr, "Can't determine program source language (Lazy K, Crazy J, BLC, BLC8, The Church): `%s'\n", argv[i]);
+            fprintf(stderr, "Can't determine program source language (Lazy K, Crazy J, BLC, BLC8, The Church, B Flat): `%s'\n", argv[i]);
             return 1;
         }
         if(io_mode!=IO_AUTO && file_io_mode!=io_mode)
@@ -2547,6 +2621,10 @@ int main(int argc, char *argv[])
         else if(is_blc8_source(argv[i]))
         {
             node=parse_blc8_program(f);
+        }
+        else if(is_bflat_source(argv[1]))
+        {
+            node=parse_bflat_program(f, &error);
         }
 
         fclose(f);
