@@ -1493,9 +1493,12 @@ static struct Node *parse_lazyk_program(FILE *f, struct ParseErrorInfo *error)
         if(isspace(ch))
             continue;
 
+        const int valid_unl=(ch=='`' || ch=='i' || ch=='k' || ch=='s');
+        const int valid_cc=(ch=='(' || ch==')' || ch=='I' || ch=='K' || ch=='S');
         if(
-            ((ch=='`' || ch=='i' || ch=='k' || ch=='s') && (syntax!=Unlambda && syntax!=Unknown)) ||
-            ((ch=='(' || ch==')' || ch=='I' || ch=='K' || ch=='S') && (syntax!=CC && syntax!=Unknown)))
+            (!valid_unl && !valid_cc) ||
+            (!valid_unl && syntax==Unlambda) ||
+            (!valid_cc && syntax==CC))
         {
             error->message="Unexpected character";
             goto err;
@@ -1655,10 +1658,14 @@ static struct Node *parse_crazyj_program(FILE *f, struct ParseErrorInfo *error)
         if(isspace(ch))
             continue;
 
+        const int valid_unl=(ch=='`' || ch=='i' || ch=='j');
+        const int valid_cc=(ch=='(' || ch==')' || ch=='I' || ch=='J');
+        const int valid_bf=(ch=='[' || ch==']' || ch=='>' || ch=='<' || ch=='.' || ch==',' || ch=='+' || ch=='-');
         if(
-            ((ch=='`' || ch=='i' || ch=='j') && (syntax!=Unlambda && syntax!=Unknown)) ||
-            ((ch=='(' || ch==')' || ch=='I' || ch=='J') && (syntax!=CC && syntax!=Unknown)) ||
-            ((ch=='[' || ch==']' || ch=='>' || ch=='<' || ch=='.' || ch==',' || ch=='+' || ch=='-') && (syntax!=BFMimic && syntax!=Unknown)))
+            (!valid_unl && !valid_cc && !valid_bf) ||
+            (!valid_unl && syntax==Unlambda) ||
+            (!valid_cc && syntax==CC) ||
+            (!valid_bf && syntax==BFMimic))
         {
             error->message="Unexpected character";
             goto err;
